@@ -82,7 +82,7 @@ jobs:
       - run: npm ci
       - name: iOS-project aanmaken
         run: npx tauri ios init --ci
-      - name: iOS bouwen
+      - name: iOS bouwen (simulator, zonder ondertekening)
         shell: bash
         env:
           IOS_CERTIFICATE: ${{ secrets.IOS_CERTIFICATE }}
@@ -93,18 +93,33 @@ jobs:
           APPLE_API_KEY_PATH: ${{ secrets.APPLE_API_KEY_PATH }}
         run: |
           set -o pipefail
-          if npx tauri ios build --debug --target aarch64-sim --ci --verbose 2>&1 | tee ios-build.log; then exit 0; fi
+          # Lege geheimen tellen voor Tauri als "ingesteld" en laten de bouw mislukken: alleen echte waarden doorgeven.
+          for v in IOS_CERTIFICATE IOS_CERTIFICATE_PASSWORD IOS_MOBILE_PROVISION APPLE_API_ISSUER APPLE_API_KEY APPLE_API_KEY_PATH; do
+            if [ -z "${!v}" ]; then unset "$v"; fi
+          done
+          npx tauri ios build --help > ios-help.txt 2>&1 || true
+          ARGS="--debug --target aarch64-sim --ci --verbose"
+          if grep -q -- "--no-sign" ios-help.txt; then ARGS="$ARGS --no-sign"; echo "Optie --no-sign beschikbaar: gebruikt"; else echo "Optie --no-sign niet beschikbaar in deze Tauri-versie"; fi
+          if npx tauri ios build $ARGS 2>&1 | tee ios-build.log; then exit 0; fi
           msg=$(grep -i -E "error|failed|signing|team|provision|no such|not found|requires" ios-build.log | tail -n 25 | cut -c1-300 | sed 's/%/%25/g' | tr -d '\r' | awk '{printf "%s%%0A", $0}')
           echo "::error title=iOS-bouw mislukt::${msg}"
           tailmsg=$(tail -n 25 ios-build.log | cut -c1-300 | sed 's/%/%25/g' | tr -d '\r' | awk '{printf "%s%%0A", $0}')
           echo "::error title=iOS-bouw laatste regels::${tailmsg}"
           exit 1
+      - name: Simulator-app inpakken
+        if: success()
+        shell: bash
+        run: |
+          app=$(find src-tauri/gen/apple -name "*.app" -maxdepth 8 -type d | head -n 1)
+          echo "gevonden: $app"
+          [ -n "$app" ] && ditto -c -k --keepParent "$app" kassa-ios-simulator.zip
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: kassa-ios
           path: |
             ios-build.log
-            src-tauri/gen/apple/build/**/*.app
+            ios-help.txt
+            kassa-ios-simulator.zip
             src-tauri/gen/apple/build/**/*.ipa
           if-no-files-found: warn
