@@ -64,10 +64,12 @@ jobs:
           path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
 
   ios:
-    # EXPERIMENTEEL en nog nooit uitgevoerd. Bouwt een iOS-simulator-versie zonder Apple-account (alleen om te zien of het compileert).
-    # Voor een echte iPhone/iPad is een Apple-ontwikkelaarsaccount nodig (gratis account: 7 dagen geldig via Xcode; betaald: TestFlight/App Store).
+    # iOS. Een simulator-bouw lukt alleen als Xcode zonder Apple-team wil bouwen; voor een echte iPhone/iPad is een Apple-ontwikkelaarsaccount nodig.
+    # Zet die gegevens (indien aanwezig) als GitHub-geheimen: IOS_CERTIFICATE (base64 .p12), IOS_CERTIFICATE_PASSWORD, IOS_MOBILE_PROVISION (base64),
+    # of APPLE_API_ISSUER + APPLE_API_KEY + APPLE_API_KEY_PATH. Bij een mislukking komt de reden als zichtbare fout in het overzicht van de run.
     runs-on: macos-15-intel
     continue-on-error: true
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -78,9 +80,31 @@ jobs:
       - uses: swatinem/rust-cache@v2
         with: { workspaces: src-tauri }
       - run: npm ci
-      - run: npx tauri ios init --ci
-      - run: npx tauri ios build --debug --target aarch64-sim
+      - name: iOS-project aanmaken
+        run: npx tauri ios init --ci
+      - name: iOS bouwen
+        shell: bash
+        env:
+          IOS_CERTIFICATE: ${{ secrets.IOS_CERTIFICATE }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_MOBILE_PROVISION: ${{ secrets.IOS_MOBILE_PROVISION }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_KEY_PATH: ${{ secrets.APPLE_API_KEY_PATH }}
+        run: |
+          set -o pipefail
+          if npx tauri ios build --debug --target aarch64-sim --ci --verbose 2>&1 | tee ios-build.log; then exit 0; fi
+          msg=$(grep -i -E "error|failed|signing|team|provision|no such|not found|requires" ios-build.log | tail -n 25 | cut -c1-300 | sed 's/%/%25/g' | tr -d '\r' | awk '{printf "%s%%0A", $0}')
+          echo "::error title=iOS-bouw mislukt::${msg}"
+          tailmsg=$(tail -n 25 ios-build.log | cut -c1-300 | sed 's/%/%25/g' | tr -d '\r' | awk '{printf "%s%%0A", $0}')
+          echo "::error title=iOS-bouw laatste regels::${tailmsg}"
+          exit 1
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: kassa-ios-simulator
-          path: src-tauri/gen/apple/build/**/*.app
+          name: kassa-ios
+          path: |
+            ios-build.log
+            src-tauri/gen/apple/build/**/*.app
+            src-tauri/gen/apple/build/**/*.ipa
+          if-no-files-found: warn
