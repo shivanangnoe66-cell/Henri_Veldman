@@ -1,0 +1,53 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Kassa Poeliersbedrijf Veldman",
+  "version": "1.0.0",
+  "identifier": "nl.veldman.kassa",
+  "build": {
+    "frontendDist": "../www",
+    "beforeBuildCommand": "node scripts/build-www.js",
+    "beforeDevCommand": "node scripts/build-www.js"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Kassa – Poeliersbedrijf Veldman",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 360,
+        "minHeight": 480,
+        "resizable": true,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "msi", "app", "dmg"],
+    "category": "Business",
+    "shortDescription": "Gratis kassasysteem met afroepnummers",
+    "longDescription": "Kassa voor Poeliersbedrijf Veldman: bestellingen met afroepnummers, bonnen printen, voorraad, klanten, rapporten en synchronisatie tussen apparaten.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": { "languages": ["Dutch", "English"], "installMode": "currentUser" },
+      "wix": { "language": "nl-NL" }
+    },
+    "macOS": {
+      "minimumSystemVersion": "10.15"
+    },
+    "android": {
+      "minSdkVersion": 24
+    }
+  }
+}

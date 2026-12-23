@@ -1,0 +1,12 @@
+data/state.json
+data/state.json.tmp
+node_modules/
+
+# Tauri
+/www/
+/src-tauri/gen/android/.gradle/
+/src-tauri/gen/android/app/build/
+/src-tauri/gen/android/local.properties
+/src-tauri/target/
+/installers/
+.idea/

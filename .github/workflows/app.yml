@@ -1,0 +1,82 @@
+# Bouwt de Kassa-app voor Windows, macOS en Android (geen Linux). Handmatig starten via Actions -> "Kassa-app bouwen" -> Run workflow.
+# LET OP: deze workflow is geschreven maar nog niet op GitHub uitgevoerd.
+name: Kassa-app bouwen
+on: workflow_dispatch
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, args: '' }
+          - { os: macos-latest, args: '--target universal-apple-darwin' }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - run: npm ci
+      - run: npx tauri build ${{ matrix.args }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kassa-${{ matrix.os }}
+          path: |
+            src-tauri/target/**/release/bundle/nsis/*.exe
+            src-tauri/target/**/release/bundle/msi/*.msi
+            src-tauri/target/**/release/bundle/dmg/*.dmg
+
+  android:
+    runs-on: ubuntu-latest   # alleen de bouwmachine; het resultaat is een Android-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager "platforms;android-37.0" "build-tools;36.0.0" "ndk;29.0.14206865"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - run: npm ci
+      - run: |
+          echo "NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
+      # Het Android-project staat in de repository (src-tauri/gen/android, met onze aanpassingen aan MainActivity.kt); alleen aanmaken als het ontbreekt.
+      - run: test -d src-tauri/gen/android || npx tauri android init --ci
+      # Een release-app mag standaard geen http-verkeer naar het lokale netwerk; de kassa-server praat http (zelfde wifi). Daarom toestaan:
+      - run: sed -i 's/\["usesCleartextTraffic"\] = "false"/["usesCleartextTraffic"] = "true"/' src-tauri/gen/android/app/build.gradle.kts
+      - run: npx tauri android build --apk --debug --target aarch64   # debug-apk is direct installeerbaar; voor een release-apk is een eigen ondertekeningssleutel nodig
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kassa-android
+          path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+
+  ios:
+    # EXPERIMENTEEL en nog nooit uitgevoerd. Bouwt een iOS-simulator-versie zonder Apple-account (alleen om te zien of het compileert).
+    # Voor een echte iPhone/iPad is een Apple-ontwikkelaarsaccount nodig (gratis account: 7 dagen geldig via Xcode; betaald: TestFlight/App Store).
+    runs-on: macos-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios-sim,aarch64-apple-ios,x86_64-apple-ios
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - run: npm ci
+      - run: npx tauri ios init --ci
+      - run: npx tauri ios build --debug --target aarch64-sim
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kassa-ios-simulator
+          path: src-tauri/gen/apple/build/**/*.app

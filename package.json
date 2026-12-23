@@ -1,0 +1,21 @@
+{
+  "name": "gratis-pos",
+  "version": "1.0.0",
+  "description": "Gratis kassasysteem met afroepnummers, voorraad, klanten en rapporten",
+  "private": true,
+  "scripts": {
+    "start": "node server.js 8080",
+    "test": "node --test test/core.test.js",
+    "tauri": "tauri",
+    "build:www": "node scripts/build-www.js",
+    "app:dev": "tauri dev",
+    "app:build": "tauri build",
+    "android:init": "tauri android init",
+    "android:dev": "tauri android dev",
+    "android:build": "tauri android build"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1"
+  }
+}
