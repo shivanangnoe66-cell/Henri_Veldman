@@ -1,7 +1,9 @@
-# Bouwt de Kassa-app voor Windows, macOS en Android (geen Linux). Handmatig starten via Actions -> "Kassa-app bouwen" -> Run workflow.
-# LET OP: deze workflow is geschreven maar nog niet op GitHub uitgevoerd.
+# Bouwt de Kassa-app voor Windows, macOS, Android en iOS (geen Linux). Start via een tag (git tag v1.0.0; git push origin v1.0.0) of handmatig via Actions -> "Kassa-app bouwen" -> Run workflow.
 name: Kassa-app bouwen
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']   # een tag zoals v1.0.0 pushen start de bouw
 
 jobs:
   desktop:
