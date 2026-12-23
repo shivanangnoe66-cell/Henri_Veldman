@@ -1,4 +1,4 @@
-# Gratis POS – kassasysteem (naar het voorbeeld van Loyverse)
+# Kassa Poeliersbedrijf Veldman
 
 Een volledig **gratis** kassasysteem voor broodjeszaak, café, bakkerij of winkel. Geen abonnement, geen account,
 geen externe diensten: alles draait in je eigen browser (en optioneel op een kleine lokale server voor meerdere schermen).
