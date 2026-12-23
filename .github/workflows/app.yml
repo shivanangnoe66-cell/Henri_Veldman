@@ -67,7 +67,14 @@ jobs:
     # iOS. Een simulator-bouw lukt alleen als Xcode zonder Apple-team wil bouwen; voor een echte iPhone/iPad is een Apple-ontwikkelaarsaccount nodig.
     # Zet die gegevens (indien aanwezig) als GitHub-geheimen: IOS_CERTIFICATE (base64 .p12), IOS_CERTIFICATE_PASSWORD, IOS_MOBILE_PROVISION (base64),
     # of APPLE_API_ISSUER + APPLE_API_KEY + APPLE_API_KEY_PATH. Bij een mislukking komt de reden als zichtbare fout in het overzicht van de run.
-    runs-on: macos-15-intel
+    # Twee varianten: Apple-silicon (aarch64-sim, de bewezen route) en Intel (x86_64-simulator). Minstens een hoeft te lukken.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: arm64, os: macos-15, target: aarch64-sim }
+          - { name: intel, os: macos-15-intel, target: x86_64 }
+    runs-on: ${{ matrix.os }}
     continue-on-error: true
     timeout-minutes: 60
     steps:
@@ -98,13 +105,15 @@ jobs:
             if [ -z "${!v}" ]; then unset "$v"; fi
           done
           npx tauri ios build --help > ios-help.txt 2>&1 || true
-          ARGS="--debug --target aarch64-sim --ci --verbose"
+          ARGS="--debug --target ${{ matrix.target }} --ci --verbose"
           if grep -q -- "--no-sign" ios-help.txt; then ARGS="$ARGS --no-sign"; echo "Optie --no-sign beschikbaar: gebruikt"; else echo "Optie --no-sign niet beschikbaar in deze Tauri-versie"; fi
           if npx tauri ios build $ARGS 2>&1 | tee ios-build.log; then exit 0; fi
+          xc=$(grep -E "Running .?xcodebuild|ARCHS|destination" ios-build.log | head -n 8 | cut -c1-400 | sed 's/%/%25/g' | tr -d '\r' | awk '{printf "%s%%0A", $0}')
+          echo "::error title=iOS-xcodebuild-opdracht (${{ matrix.name }})::${xc}"
           msg=$(grep -i -E "error|failed|signing|team|provision|no such|not found|requires" ios-build.log | tail -n 25 | cut -c1-300 | sed 's/%/%25/g' | tr -d '\r' | awk '{printf "%s%%0A", $0}')
-          echo "::error title=iOS-bouw mislukt::${msg}"
+          echo "::error title=iOS-bouw mislukt (${{ matrix.name }})::${msg}"
           tailmsg=$(tail -n 25 ios-build.log | cut -c1-300 | sed 's/%/%25/g' | tr -d '\r' | awk '{printf "%s%%0A", $0}')
-          echo "::error title=iOS-bouw laatste regels::${tailmsg}"
+          echo "::error title=iOS-bouw laatste regels (${{ matrix.name }})::${tailmsg}"
           exit 1
       - name: Simulator-app inpakken
         if: success()
@@ -116,7 +125,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: kassa-ios
+          name: kassa-ios-${{ matrix.name }}
           path: |
             ios-build.log
             ios-help.txt
