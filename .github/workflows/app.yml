@@ -12,7 +12,7 @@ jobs:
       matrix:
         include:
           - { os: windows-latest, args: '' }
-          - { os: macos-latest, args: '--target universal-apple-darwin' }
+          - { os: macos-15-intel, args: '--target universal-apple-darwin' }   # Intel-pool: de arm64-macOS-machines van GitHub zijn vaak overbezet
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -20,7 +20,7 @@ jobs:
         with: { node-version: 22 }
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+          targets: ${{ startsWith(matrix.os, 'macos') && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
       - uses: swatinem/rust-cache@v2
         with: { workspaces: src-tauri }
       - run: npm ci
@@ -66,7 +66,7 @@ jobs:
   ios:
     # EXPERIMENTEEL en nog nooit uitgevoerd. Bouwt een iOS-simulator-versie zonder Apple-account (alleen om te zien of het compileert).
     # Voor een echte iPhone/iPad is een Apple-ontwikkelaarsaccount nodig (gratis account: 7 dagen geldig via Xcode; betaald: TestFlight/App Store).
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
