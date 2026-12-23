@@ -331,3 +331,18 @@ tr.click{cursor:pointer}tr.click:hover td{background:color-mix(in srgb,var(--bra
 
 /* iPhone/iPad (en telefoons met uitsnede): ruimte voor notch, statusbalk en afgeronde hoeken. Op gewone schermen is dit 0. */
 body{box-sizing:border-box;padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+
+/* Voettekst met de gegevens van de maker: onderaan elke pagina (kassa, extra schermen), nooit op de bon. */
+:root{--credit-h:30px}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh}
+#app{flex:1;min-height:0;height:auto}
+.credit{box-sizing:border-box;flex:none;height:calc(var(--credit-h) + env(safe-area-inset-bottom));padding:0 12px env(safe-area-inset-bottom);display:flex;align-items:center;justify-content:center;gap:10px;background:var(--panel);border-top:1px solid var(--line);color:var(--mute);font-size:12px;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.credit b{color:var(--ink);font-weight:700}
+.credit .sep{opacity:.45}
+@media(max-width:720px),(max-height:500px) and (orientation:landscape){
+  .cart-bar{bottom:calc(10px + var(--credit-h) + env(safe-area-inset-bottom))}
+}
+@media print{
+  body{display:block;height:auto}
+  .credit{display:none!important}
+}

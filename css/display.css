@@ -1,6 +1,9 @@
-body.screen{height:100vh;overflow:auto}
+body.screen{height:100vh;height:100dvh;overflow:auto}
+body.screen #screen{flex:1 0 auto;display:flex;flex-direction:column}
+body.screen:has(.pk,.cd) .credit{background:#0a1522;border-top-color:#24384f;color:#9fb3c8}
+body.screen:has(.pk,.cd) .credit b{color:#fff}
 /* afroepscherm */
-.pk{min-height:100vh;background:#0d1b2a;color:#fff;display:flex;flex-direction:column;padding:2vh 3vw}
+.pk{flex:1 0 auto;background:#0d1b2a;color:#fff;display:flex;flex-direction:column;padding:2vh 3vw}
 .pk header{display:flex;justify-content:space-between;align-items:center;margin-bottom:2vh}
 .pk h1{margin:0;font-size:4vh}.pk .clock{font-size:4vh;opacity:.7}
 .pk .cols{flex:1;display:grid;grid-template-columns:1fr 1.4fr;gap:3vw}
@@ -24,7 +27,7 @@ body.screen{height:100vh;overflow:auto}
 /* keuken */
 .kd{padding:14px}
 /* klantscherm */
-.cd{min-height:100vh;background:#0d1b2a;color:#fff;padding:5vh 6vw;font-size:3.2vh}
+.cd{flex:1 0 auto;background:#0d1b2a;color:#fff;padding:5vh 6vw;font-size:3.2vh}
 .cd.center{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .cd table{width:100%}.cd td{border-color:#24384f;padding:1.4vh 0}.cd td.num{text-align:right}
 .cd .total{display:flex;justify-content:space-between;font-size:7vh;font-weight:900;margin-top:3vh;border-top:3px solid #fff;padding-top:2vh}
@@ -64,4 +67,4 @@ body.screen{height:100vh;overflow:auto}
 .backbtn { position: fixed; bottom: 16px; right: 16px; z-index: 50; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(0,0,0,.45); color: #fff; display: grid; place-items: center; cursor: pointer; opacity: .75; }
 .backbtn .ic { font-size: 26px; }
 
-.backbtn{bottom:max(16px,env(safe-area-inset-bottom))}
+.backbtn{bottom:calc(var(--credit-h) + 16px + env(safe-area-inset-bottom))}

@@ -1,5 +1,5 @@
 /* Service worker: laat de app offline werken. Netwerk eerst (altijd de nieuwste versie), cache als terugval. */
-const CACHE = 'gratis-pos-v5';
+const CACHE = 'gratis-pos-v6';
 const FILES = ['./', 'index.html', 'display.html', 'css/app.css', 'css/display.css', 'icon-192.png', 'icon-512.png', 'img/logo.png', 'img/watermark.png', 'fonts/material-icons.woff2', 'manifest.webmanifest',
   'js/core.js', 'js/platform.js', 'js/store.js', 'js/ui.js', 'js/speech.js', 'js/print.js', 'js/board.js', 'js/backoffice.js', 'js/app.js', 'js/display.js'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
