@@ -1,4 +1,4 @@
-# Bouwt de Kassa-app voor Windows, macOS, Android en iOS (geen Linux). Start via een tag (git tag v1.0.0; git push origin v1.0.0) of handmatig via Actions -> "Kassa-app bouwen" -> Run workflow.
+# Bouwt de Kassa-app voor Windows, macOS en Android (geen Linux, geen iOS). Start via een tag (git tag v1.0.0; git push origin v1.0.0) of handmatig via Actions -> "Kassa-app bouwen" -> Run workflow.
 name: Kassa-app bouwen
 on:
   workflow_dispatch:
@@ -62,73 +62,3 @@ jobs:
         with:
           name: kassa-android
           path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
-
-  ios:
-    # iOS. Een simulator-bouw lukt alleen als Xcode zonder Apple-team wil bouwen; voor een echte iPhone/iPad is een Apple-ontwikkelaarsaccount nodig.
-    # Zet die gegevens (indien aanwezig) als GitHub-geheimen: IOS_CERTIFICATE (base64 .p12), IOS_CERTIFICATE_PASSWORD, IOS_MOBILE_PROVISION (base64),
-    # of APPLE_API_ISSUER + APPLE_API_KEY + APPLE_API_KEY_PATH. Bij een mislukking komt de reden als zichtbare fout in het overzicht van de run.
-    # Twee varianten: Apple-silicon (aarch64-sim, de bewezen route) en Intel (x86_64-simulator). Minstens een hoeft te lukken.
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { name: arm64, os: macos-15, target: aarch64-sim }
-          - { name: intel, os: macos-15-intel, target: x86_64 }
-    runs-on: ${{ matrix.os }}
-    continue-on-error: true
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-ios-sim,aarch64-apple-ios,x86_64-apple-ios
-      - uses: swatinem/rust-cache@v2
-        with: { workspaces: src-tauri }
-      - run: npm ci
-      - name: iOS-project aanmaken
-        run: npx tauri ios init --ci
-      - name: iOS bouwen (simulator, zonder ondertekening)
-        shell: bash
-        env:
-          IOS_CERTIFICATE: ${{ secrets.IOS_CERTIFICATE }}
-          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
-          IOS_MOBILE_PROVISION: ${{ secrets.IOS_MOBILE_PROVISION }}
-          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
-          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
-          APPLE_API_KEY_PATH: ${{ secrets.APPLE_API_KEY_PATH }}
-        run: |
-          set -o pipefail
-          # Lege geheimen tellen voor Tauri als "ingesteld" en laten de bouw mislukken: alleen echte waarden doorgeven.
-          for v in IOS_CERTIFICATE IOS_CERTIFICATE_PASSWORD IOS_MOBILE_PROVISION APPLE_API_ISSUER APPLE_API_KEY APPLE_API_KEY_PATH; do
-            if [ -z "${!v}" ]; then unset "$v"; fi
-          done
-          npx tauri ios build --help > ios-help.txt 2>&1 || true
-          ARGS="--debug --target ${{ matrix.target }} --ci --verbose"
-          if grep -q -- "--no-sign" ios-help.txt; then ARGS="$ARGS --no-sign"; echo "Optie --no-sign beschikbaar: gebruikt"; else echo "Optie --no-sign niet beschikbaar in deze Tauri-versie"; fi
-          if npx tauri ios build $ARGS 2>&1 | tee ios-build.log; then exit 0; fi
-          xc=$(grep -E "Running .?xcodebuild|ARCHS|destination" ios-build.log | head -n 8 | cut -c1-400 | sed 's/%/%25/g' | tr -d '\r' | awk '{printf "%s%%0A", $0}')
-          echo "::error title=iOS-xcodebuild-opdracht (${{ matrix.name }})::${xc}"
-          msg=$(grep -i -E "error|failed|signing|team|provision|no such|not found|requires" ios-build.log | tail -n 25 | cut -c1-300 | sed 's/%/%25/g' | tr -d '\r' | awk '{printf "%s%%0A", $0}')
-          echo "::error title=iOS-bouw mislukt (${{ matrix.name }})::${msg}"
-          tailmsg=$(tail -n 25 ios-build.log | cut -c1-300 | sed 's/%/%25/g' | tr -d '\r' | awk '{printf "%s%%0A", $0}')
-          echo "::error title=iOS-bouw laatste regels (${{ matrix.name }})::${tailmsg}"
-          exit 1
-      - name: Simulator-app inpakken
-        if: success()
-        shell: bash
-        run: |
-          app=$(find src-tauri/gen/apple -name "*.app" -maxdepth 8 -type d | head -n 1)
-          echo "gevonden: $app"
-          [ -n "$app" ] && ditto -c -k --keepParent "$app" kassa-ios-simulator.zip
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: kassa-ios-${{ matrix.name }}
-          path: |
-            ios-build.log
-            ios-help.txt
-            kassa-ios-simulator.zip
-            src-tauri/gen/apple/build/**/*.ipa
-          if-no-files-found: warn

@@ -113,7 +113,7 @@ Een icoon toevoegen: `UI.icon('naam')`, namen op https://fonts.google.com/icons.
 
 ## App voor Windows, macOS en Android (Tauri)
 Dezelfde kassa met alle functies, als echte app, gebouwd met [Tauri 2](https://tauri.app) (Rust + de ingebouwde webview van het systeem;
-geen Electron, kleine installer). Linux en iOS worden bewust niet gebouwd. De webapp in `www/` wordt automatisch uit dezelfde bestanden
+geen Electron, kleine installer). Linux en iOS worden niet gebouwd. De webapp in `www/` wordt automatisch uit dezelfde bestanden
 gemaakt (`scripts/build-www.js`), dus de browser-versie en de app blijven altijd gelijk.
 
 Wat anders is in de app:
@@ -134,9 +134,11 @@ npm run app:build      # installers maken (zie hieronder waar ze komen)
 ```
 - **Windows** (getest: gebouwd en gestart op Windows 11; installers staan in `installers/`; te bouwen op Windows, vereist Visual Studio Build Tools met "Desktop development with C++" en WebView2, standaard aanwezig op Windows 11):
   `src-tauri\target\release\bundle\nsis\*.exe` (installer, per gebruiker, zonder beheerdersrechten) en `...\bundle\msi\*.msi`.
-- **macOS** (kan alleen op een Mac met Xcode; Apple staat het bouwen elders niet toe): `npm run app:build` geeft `.app` en `.dmg` in `src-tauri/target/release/bundle/`.
-  Zonder Apple-ontwikkelaarsaccount is de app niet ondertekend: de eerste keer openen via rechtermuisknop → Open. Zonder Mac kun je de gratis GitHub Actions-workflow
-  in `.github/workflows/app.yml` gebruiken (macOS-server van GitHub, gratis voor openbare repositories).
+- **macOS** (alleen te bouwen op een Mac met Xcode, of met de GitHub Actions-workflow hieronder): `npm run app:build` geeft `.app` en `.dmg` in `src-tauri/target/release/bundle/`.
+  Zonder Apple-ontwikkelaarsaccount is de app niet ondertekend: de eerste keer openen via rechtermuisknop → Open.
+  Zonder Mac gebruik je de gratis workflow in `.github/workflows/app.yml` (macOS-server van GitHub, gratis voor openbare repositories): hij maakt een universele `.dmg` voor Intel- en Apple-Macs
+  en wordt gestart door een tag (`git tag v1.0.0; git push origin v1.0.0`) of via *Actions → Kassa-app bouwen → Run workflow*. De bouw is op GitHub geslaagd, maar de app is nog niet op een echte Mac getest.
+  De workflow gebruikt de Intel-macOS-runner van GitHub, omdat de Apple-silicon-runners vaak overbezet zijn; GitHub stopt in 2027 met de Intel-runners.
 - **Android** (getest op een Android 14-emulator; gebouwd op Windows; de `.apk` staat in `installers/`, ca. 17 MB voor arm64, armv7 en x86_64). Eenmalig: Android-opdrachtregelprogramma's, `platform-tools`, `platforms;android-37.0`, `build-tools;36.0.0` en `ndk;29.0.14206865`
   (via `sdkmanager`, of Android Studio), de Rust-doelen
   `rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android`, en de omgevingsvariabelen `JAVA_HOME` (JDK 17 of 21), `ANDROID_HOME` en `NDK_HOME`.
@@ -151,12 +153,12 @@ npm run app:build      # installers maken (zie hieronder waar ze komen)
   Testen op een telefoon of emulator: `npm run android:dev`. Een emulator maak je met `avdmanager create avd -n kassa_test -k "system-images;android-34;google_apis;x86_64" -d pixel_6`
   (de emulator draait in Windows via de gratis "Windows Hypervisor Platform"). In de emulator is de pc bereikbaar op `10.0.2.2`, bijvoorbeeld `http://10.0.2.2:8080`.
 
-### iPhone en iPad (nog niet gebouwd)
-Tauri kan ook voor iOS bouwen, maar alleen op een Mac met Xcode (`npm run tauri ios init`, daarna `npm run tauri ios build`). Op Windows bestaat dat commando niet.
-In de code is er rekening mee gehouden (`js/platform.js` herkent iOS/iPadOS, de extra schermen openen in hetzelfde venster met een terug-knop, ruimte voor de notch,
-`src-tauri/Info.ios.plist` staat http naar de kassa-server toe). In `.github/workflows/app.yml` staat een experimentele `ios`-taak voor de simulator.
-**Niet getest en niet af:** printen werkt op iOS nog niet (WKWebView heeft geen `window.print()`; daar is nog een Swift-koppeling met AirPrint voor nodig),
-en een echte iPhone vereist een Apple-ontwikkelaarsaccount voor de ondertekening.
+### iPhone en iPad (niet beschikbaar)
+Er is geen iOS-app. Tauri kan voor iOS bouwen, maar alleen op een Mac met Xcode (`npm run tauri ios init`, daarna `npm run tauri ios build`), en een echte iPhone of iPad vereist
+een Apple-ontwikkelaarsaccount voor de ondertekening. Een bouw op de Intel-macOS-runner van GitHub is mislukt (Xcode kreeg een lege `ARCHS`-instelling) en de Apple-silicon-runners waren niet beschikbaar,
+dus de iOS-taak is uit de workflow gehaald. Op iPhone en iPad kun je de kassa wel als webapp gebruiken via de browser (Safari, daarna *Zet op beginscherm*).
+Wat al in de code staat voor een eventuele iOS-bouw: `js/platform.js` herkent iOS/iPadOS en `src-tauri/Info.ios.plist` staat http naar de kassa-server toe.
+Nog niet gedaan: printen werkt op iOS niet (WKWebView heeft geen `window.print()`; daarvoor is een Swift-koppeling met AirPrint nodig).
 
 ## Tests
 `node --test test/core.test.js` – test o.a. het 6-klantenscenario, nummering, btw, voorraad, retouren, spaarpunten en rapporten.
