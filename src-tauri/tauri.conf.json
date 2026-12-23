@@ -29,6 +29,7 @@
   "bundle": {
     "active": true,
     "targets": ["nsis", "msi", "app", "dmg"],
+    "publisher": "RS_INTO_TECH BY SHIVAN ANGNOE",
     "category": "Business",
     "shortDescription": "Gratis kassasysteem met afroepnummers",
     "longDescription": "Kassa voor Poeliersbedrijf Veldman: bestellingen met afroepnummers, bonnen printen, voorraad, klanten, rapporten en synchronisatie tussen apparaten.",
