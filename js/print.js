@@ -102,14 +102,31 @@ window.Print = (function () {
     </section>`;
   }
 
-  function run(html, cls = '') {
+  /** Bestandsnaam van de bon als PDF: "Bon <bedrijfsnaam> <datum> <tijd> <bonnummer>", bijv. "Bon Poeliersbedrijf Veldman 24-12-2026 18.45 A-261224-0001". */
+  function docName(label, ts, extra) {
+    const d = new Date(ts || Date.now()), p = (n) => String(n).padStart(2, '0');
+    const name = [label, cfg().storeName, p(d.getDate()) + '-' + p(d.getMonth() + 1) + '-' + d.getFullYear(), p(d.getHours()) + '.' + p(d.getMinutes()), extra].filter(Boolean).join(' ');
+    return name.replace(/[\\/:*?"<>|]+/g, '-');
+  }
+
+  let baseTitle = null;
+  function run(html, cls = '', title = '') {
     let root = $('#printRoot');
     if (!root) { root = document.createElement('div'); root.id = 'printRoot'; document.body.appendChild(root); }
     root.className = 'w' + (cfg().receiptWidth || 80) + ' ' + cls;
     root.innerHTML = html;
-    const clean = () => { root.innerHTML = ''; window.removeEventListener('afterprint', clean); };
-    window.addEventListener('afterprint', clean);
-    setTimeout(() => Platform.print(), 80);
+    title = title || docName('Bon');
+    // Op Android blijft de bon staan: het printvenster tekent de pagina's pas als je op "PDF opslaan" tikt.
+    // Wordt de bon eerder gewist (bij 'afterprint'), dan is de PDF blanco. De volgende afdruk overschrijft hem toch.
+    const androidBridge = Platform.isAndroid && window.AndroidPrint;
+    if (!androidBridge) {
+      // Browser en bureaublad: de documenttitel is de standaard bestandsnaam bij "Opslaan als PDF".
+      if (baseTitle === null) baseTitle = document.title;
+      document.title = title;
+      const clean = () => { root.innerHTML = ''; if (baseTitle !== null) { document.title = baseTitle; baseTitle = null; } window.removeEventListener('afterprint', clean); };
+      window.addEventListener('afterprint', clean);
+    }
+    setTimeout(() => Platform.print(title), 80);
   }
 
   /** which: 'both' | 'customer' | 'seller' */
@@ -117,19 +134,19 @@ window.Print = (function () {
     const parts = [];
     if (which === 'both' || which === 'customer') parts.push(customerSlip(o));
     if (which === 'seller' || (which === 'both' && cfg().printKitchen !== false)) parts.push(sellerSlip(o));
-    run(parts.join(''));
+    run(parts.join(''), '', docName('Bon', o.createdAt, o.receiptNo));
   }
 
   function labels(entries) {
     const html = entries.flatMap((e) => Array.from({ length: Math.max(1, e.qty || 1) }, () =>
       `<div class="label"><b>${esc(e.name)}</b><div>${money(e.price)}</div>${e.code ? `<div class="bc">${bars(e.code)}</div><small>${esc(e.code)}</small>` : ''}</div>`)).join('');
-    run(`<div class="labels">${html}</div>`, 'labelsheet');
+    run(`<div class="labels">${html}</div>`, 'labelsheet', docName('Etiketten'));
   }
 
   function reportSlip(title, rows) {
     const s = cfg();
     run(`<section class="slip" ${slipStyle()}>${wm()}<div class="c">${logoHtml()}<b class="store">${esc(s.storeName)}</b></div><div class="c"><b>${esc(title)}</b></div><div class="c small">${fmtDT(Date.now())}</div>${hr}
-      ${rows.map(([a, b]) => b === undefined ? `<div class="c"><b>${esc(a)}</b></div>` : `<div class="line"><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join('')}</section>`);
+      ${rows.map(([a, b]) => b === undefined ? `<div class="c"><b>${esc(a)}</b></div>` : `<div class="line"><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join('')}</section>`, '', docName(title));
   }
 
   /* ---- digitale bon ---- */
@@ -152,11 +169,11 @@ window.Print = (function () {
   }
   function mailto(o, to = '') {
     const s = cfg();
-    return `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent('Uw bon van ' + s.storeName + ' (' + o.receiptNo + ')')}&body=${encodeURIComponent(text(o))}`;
+    return `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent('Uw bon van ' + s.storeName + ' (' + o.receiptNo + ') ' + UI.fmtDate(o.createdAt))}&body=${encodeURIComponent(text(o))}`;
   }
   async function share(o) {
-    if (navigator.share) { try { await navigator.share({ title: 'Bon ' + o.receiptNo, text: text(o) }); return true; } catch (e) { return false; } }
-    UI.download('bon-' + o.receiptNo + '.txt', text(o)); return true;
+    if (navigator.share) { try { await navigator.share({ title: docName('Bon', o.createdAt, o.receiptNo), text: text(o) }); return true; } catch (e) { return false; } }
+    UI.download(docName('Bon', o.createdAt, o.receiptNo) + '.txt', text(o)); return true;
   }
 
   /** Voorbeeld met nepgegevens, zodat de eigenaar direct ziet hoe de bon eruitziet. */

@@ -25,7 +25,22 @@ window.Speech = (function () {
     });
     return new Promise((r) => setTimeout(r, 750));
   }
+  /** Android-app: de WebView kan niet spreken, dus via de spraakengine van Android (brug in MainActivity.kt). */
+  function speakNative(text) {
+    return new Promise((res) => {
+      try {
+        window.AndroidSpeech.speak(text);
+        const t0 = Date.now();
+        // Even wachten tot de stem begint, daarna wachten tot hij klaar is (maximaal 8 s).
+        const iv = setInterval(() => {
+          const busy = window.AndroidSpeech.isSpeaking();
+          if ((!busy && Date.now() - t0 > 600) || Date.now() - t0 > 8000) { clearInterval(iv); res(); }
+        }, 150);
+      } catch (e) { res(); }
+    });
+  }
   function speak(text) {
+    if (window.AndroidSpeech && window.AndroidSpeech.available()) return speakNative(text);
     return new Promise((res) => {
       if (!('speechSynthesis' in window)) return res();
       try {

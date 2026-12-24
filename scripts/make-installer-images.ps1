@@ -38,7 +38,7 @@ $fSmall = New-Object System.Drawing.Font('Segoe UI', 9,  [System.Drawing.FontSty
 Draw-Centered $g 'KASSA' $fTitle $white 164 198
 $pen = New-Object System.Drawing.Pen($gold, 2); $g.DrawLine($pen, 62, 226, 102, 226)
 Draw-Centered $g 'Poeliersbedrijf Veldman' $fSub $grey 164 236
-Draw-Centered $g 'Made by Shivan Angnoe' $fSmall $grey 164 292
+Draw-Centered $g 'Developed by Shivan Angnoe' $fSmall $grey 164 292
 $bmp.Save((Join-Path $out 'sidebar.bmp'), [System.Drawing.Imaging.ImageFormat]::Bmp)
 $g.Dispose(); $bmp.Dispose()
 

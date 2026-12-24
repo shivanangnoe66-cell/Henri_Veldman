@@ -64,9 +64,9 @@ const Platform = (function () {
   }
 
   /** Printdialoog van het systeem. Op het bureaublad van de app via Rust (werkt ook op macOS), anders window.print(). */
-  async function print() {
+  async function print(title) {
     if (isDesktopApp) { try { await invoke('print_page'); return; } catch (e) { console.warn('print_page mislukt, val terug op window.print:', e); } }
-    if (isAndroid && window.AndroidPrint) { window.AndroidPrint.print(); return; }
+    if (isAndroid && window.AndroidPrint) { window.AndroidPrint.print(title || 'Bon'); return; }   // title = naam van de printopdracht = bestandsnaam van de PDF
     window.print();
   }
 
